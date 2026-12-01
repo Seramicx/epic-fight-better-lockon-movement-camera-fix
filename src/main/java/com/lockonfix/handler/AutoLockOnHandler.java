@@ -277,34 +277,7 @@ public class AutoLockOnHandler {
             : (flickAccum > 0 ?  1 : -1);
 
         previousTarget = currentTarget;
-        float camYawPre = Float.NaN;
-        try { camYawPre = api.getCameraYRot(); } catch (Throwable ignored) {}
         api.setNextLockOnTarget(flickDir);
-
-        if (isFirstPerson) {
-            LivingEntity newTarget = api.getFocusingEntity();
-            if (newTarget != null && newTarget.isAlive() && newTarget != currentTarget) {
-                Vec3 from = player.getEyePosition();
-                Vec3 to = newTarget.getEyePosition();
-                double tdx = to.x - from.x;
-                double tdy = to.y - from.y;
-                double tdz = to.z - from.z;
-                double horiz = Math.sqrt(tdx * tdx + tdz * tdz);
-                float newYaw = (float)(Mth.atan2(tdz, tdx) * (180.0 / Math.PI)) - 90.0F;
-                float newPitch = (float)(-Mth.atan2(tdy, horiz) * (180.0 / Math.PI));
-
-                final float blend = 0.85F;
-                float oldYaw = camYawPre;
-                float oldPitch = newPitch;
-                try { oldPitch = api.getCameraXRot(); } catch (Throwable ignored) {}
-                float blendedYaw = Mth.wrapDegrees(oldYaw + Mth.wrapDegrees(newYaw - oldYaw) * blend);
-                float blendedPitch = oldPitch + (newPitch - oldPitch) * blend;
-
-                try {
-                    api.setCameraRotations(blendedPitch, blendedYaw, true);
-                } catch (Throwable ignored) {}
-            }
-        }
 
         settlingDelay = 3;
         flickAccum = 0;

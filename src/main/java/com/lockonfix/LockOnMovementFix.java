@@ -9,11 +9,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.KeyMapping;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import org.slf4j.Logger;
 
 @Mod(LockOnMovementFix.MOD_ID)
@@ -28,13 +30,15 @@ public class LockOnMovementFix {
         context.registerConfig(ModConfig.Type.CLIENT, FixConfig.CLIENT_CONFIG, "lockonmovementfix-client.toml");
 
         context.getModEventBus().addListener(this::onCommonSetup);
-        context.getModEventBus().addListener(this::onRegisterKeyMappings);
 
         MinecraftForge.EVENT_BUS.register(this);
-        MinecraftForge.EVENT_BUS.register(AutoLockOnHandler.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(LockOnMovementHandler.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(QuickCastAimHandler.INSTANCE);
-        MinecraftForge.EVENT_BUS.register(EpicFightClientHooks.INSTANCE);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            context.getModEventBus().addListener(this::onRegisterKeyMappings);
+            MinecraftForge.EVENT_BUS.register(AutoLockOnHandler.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(LockOnMovementHandler.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(QuickCastAimHandler.INSTANCE);
+            MinecraftForge.EVENT_BUS.register(EpicFightClientHooks.INSTANCE);
+        }
         LOGGER.info("Lock-on movement fix loaded.");
     }
 
