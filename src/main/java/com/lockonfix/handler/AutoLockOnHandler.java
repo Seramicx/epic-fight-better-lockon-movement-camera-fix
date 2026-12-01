@@ -391,13 +391,8 @@ public class AutoLockOnHandler {
         double stickDegrees = ControllableIntegration.getCameraYawDelta();
         double tickDegrees = yawDegrees + stickDegrees;
 
-        // 3rd person uses BLO native math: tickDegrees * 0.15. In 1st
-        // person, BLO's setupCamera per-frame writes player.yRot back to
-        // cameraYRot, so the user's mouse motion is invisible -- there's
-        // no kinesthetic feedback that they're "doing something". Boost
-        // the damper to 0.5 (3.3x BLO 3rd-person) so the flick triggers
-        // on a deliberate motion. The instant-snap below kills any
-        // visible camera lerp, so even rapid flicks stay clean.
+        // In 1st person BLO writes the camera back onto the player every frame, so the
+        // mouse never visibly moves; a bigger damper makes a deliberate flick register.
         double damper = isFirstPerson ? 0.5 : 0.15;
         flickAccum += tickDegrees * damper;
 
@@ -416,45 +411,7 @@ public class AutoLockOnHandler {
             : (flickAccum > 0 ?  1 : -1);
 
         previousTarget = currentTarget;
-        float camYawPre = Float.NaN;
-        try { camYawPre = api.getCameraYRot(); } catch (Throwable ignored) {}
         api.setNextLockOnTarget(flickDir);
-
-        // 1st person: jump most of the way toward the new target so the
-        // user perceives a clean swap, then let BLO's natural per-tick
-        // lerp (0.4 of remaining angle, clamped to 30deg) finish the
-        // last sliver. The blend factor is what controls the feel:
-        //   - 1.0 = pure instant snap (felt jarring earlier).
-        //   - 0.0 = pure BLO lerp (~10 ticks, felt like "head moving too much").
-        //   - 0.85 = a gentle ~3-tick (~150ms) ease into the final angle.
-        if (isFirstPerson) {
-            LivingEntity newTarget = api.getFocusingEntity();
-            if (newTarget != null && newTarget.isAlive() && newTarget != currentTarget) {
-                Vec3 from = player.getEyePosition();
-                Vec3 to = newTarget.getEyePosition();
-                double tdx = to.x - from.x;
-                double tdy = to.y - from.y;
-                double tdz = to.z - from.z;
-                double horiz = Math.sqrt(tdx * tdx + tdz * tdz);
-                float newYaw = (float)(Mth.atan2(tdz, tdx) * (180.0 / Math.PI)) - 90.0F;
-                float newPitch = (float)(-Mth.atan2(tdy, horiz) * (180.0 / Math.PI));
-
-                // Blend: snap to 85% of the way; let BLO's natural per-tick
-                // lerp finish the last 15% over ~3 ticks for a soft tail.
-                final float blend = 0.85F;
-                float oldYaw = camYawPre;
-                float oldPitch = newPitch;
-                try { oldPitch = api.getCameraXRot(); } catch (Throwable ignored) {}
-                float blendedYaw = Mth.wrapDegrees(oldYaw + Mth.wrapDegrees(newYaw - oldYaw) * blend);
-                float blendedPitch = oldPitch + (newPitch - oldPitch) * blend;
-
-                try {
-                    api.setCameraRotations(blendedPitch, blendedYaw, true);
-                } catch (Throwable ignored) {
-                    // Older EF versions may not have this exposed; fall through silently.
-                }
-            }
-        }
 
         settlingDelay = SETTLING_TICKS;
         flickAccum = 0;

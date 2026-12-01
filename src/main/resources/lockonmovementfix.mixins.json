@@ -4,10 +4,8 @@
   "package": "com.lockonfix.mixin",
   "refmap": "lockonmovementfix.refmap.json",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "DodgeSkillMixin"
-  ],
   "client": [
+    "DodgeSkillMixin",
     "MixinBossesRiseRollDirection",
     "MixinBossesRiseRollPreserveCamera",
     "MixinBossesRiseRollVanillaRender",

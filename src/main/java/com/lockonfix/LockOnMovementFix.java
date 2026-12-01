@@ -1,5 +1,7 @@
 package com.lockonfix;
 
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
 import com.lockonfix.client.EpicFightClientHooks;
 import com.lockonfix.compat.IntegrationRegistry;
 import com.lockonfix.handler.AutoLockOnHandler;
@@ -29,12 +31,14 @@ public class LockOnMovementFix {
         modContainer.registerConfig(ModConfig.Type.CLIENT, FixConfig.CLIENT_CONFIG, "lockonmovementfix-client.toml");
 
         modBus.addListener(this::onCommonSetup);
-        modBus.addListener(this::onRegisterKeyMappings);
 
-        NeoForge.EVENT_BUS.register(AutoLockOnHandler.INSTANCE);
-        NeoForge.EVENT_BUS.register(LockOnMovementHandler.INSTANCE);
-        NeoForge.EVENT_BUS.register(QuickCastAimHandler.INSTANCE);
-        NeoForge.EVENT_BUS.register(EpicFightClientHooks.INSTANCE);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            modBus.addListener(this::onRegisterKeyMappings);
+            NeoForge.EVENT_BUS.register(AutoLockOnHandler.INSTANCE);
+            NeoForge.EVENT_BUS.register(LockOnMovementHandler.INSTANCE);
+            NeoForge.EVENT_BUS.register(QuickCastAimHandler.INSTANCE);
+            NeoForge.EVENT_BUS.register(EpicFightClientHooks.INSTANCE);
+        }
 
         LOGGER.info("Lock-on movement fix loaded.");
     }
